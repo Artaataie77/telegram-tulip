@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="fa">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#17223a"><title>ZAHRA — Moonlit Flower Quest</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Vazirmatn:wght@700;900&display=swap');
+
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10172b;font-family:"Vazirmatn",Tahoma,sans-serif;touch-action:none}body{display:grid;place-items:center}
+#game{position:relative;width:min(100vw,1280px);height:min(100vh,720px);aspect-ratio:16/9;overflow:hidden;background:#243553;border:3px solid #d5c6e8;box-shadow:0 0 0 5px #0a1020,0 20px 70px #0009}
+canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:7px;pointer-events:none;color:#fff4db;font-size:clamp(10px,1.25vw,15px);text-shadow:2px 2px #302343}
+.box{background:#171c35dd;border:2px solid #f7e6cb;border-radius:9px;padding:7px 10px;box-shadow:3px 3px #090e20}
+#health{color:#ff82a8;letter-spacing:0;font-size:13px;min-width:145px} .hpTrack{height:10px;background:#4b2948;border:1px solid #f6c6d6;border-radius:8px;overflow:hidden;margin-top:5px;width:145px}.hpFill{height:100%;background:linear-gradient(90deg,#ff668e,#ffb1a2);box-shadow:0 0 8px #ff779d;transition:width .2s}#coin{color:#ffdf80}#quest{position:absolute;top:67px;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis;background:#171c35cc;color:#fff2d6;border:1px solid #fff4d677;border-radius:8px;padding:6px 10px;font-size:11px;pointer-events:none}
+#shopBtn{position:absolute;right:12px;bottom:15px;z-index:3;border:2px solid #fff0d6;background:#4b416e;color:#ffe9bb;border-radius:10px;padding:9px 12px;font:900 12px "Vazirmatn",sans-serif;box-shadow:0 4px #17152d}
+.controls{position:absolute;left:12px;bottom:13px;display:flex;gap:8px;align-items:end;z-index:2}
+.ctrl{width:clamp(45px,7vw,64px);height:clamp(45px,7vw,64px);border:2px solid #fff0d6;border-radius:14px;background:#282747e8;color:#fff3d9;font-size:23px;font-weight:bold;box-shadow:0 4px #11152b;touch-action:none;user-select:none}
+.ctrl{transition:transform .12s,filter .12s,box-shadow .12s;image-rendering:pixelated}.ctrl:active,.ctrl.down{transform:translateY(3px);box-shadow:0 1px #11152b;background:#e96eaa}
+#magic{background:#6e5bb0}#jump{background:#e66a9d;border-radius:50%}#punch{background:#b65b68}#guard{background:#387d91}#shopBtn{bottom:88px}#usePotion{position:absolute;left:50%;bottom:13px;transform:translateX(-50%);z-index:3;width:54px;height:54px;border:2px solid #ffe6b7;border-radius:12px;background:#5d456f;color:white;font-size:22px;box-shadow:0 4px #17152d}#usePotion small{display:block;font:10px Vazirmatn;color:#fff1d6}
+.overlay{animation:fadeIn .35s ease both;position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:linear-gradient(#11182bdc,#10162bf2);z-index:5;color:#fff2d8;text-align:center}
+.panel{width:min(540px,100%);background:#222541;border:3px solid #f5dfbd;border-radius:18px;padding:clamp(17px,4vw,30px);box-shadow:8px 8px #0a1020}
+h1{font-size:clamp(32px,8vw,60px);color:#ff91b9;text-shadow:4px 4px #773c75;margin:0 0 7px;letter-spacing:3px}
+.sub{color:#c4f1d8;line-height:1.8;letter-spacing:0;font-size:clamp(13px,2.4vw,16px);text-shadow:0 2px 2px #080d20}
+button{cursor:pointer} .mainbtn{margin-top:14px;border:0;border-radius:9px;background:#ff8db8;color:#291c36;font:900 16px "Vazirmatn",sans-serif;padding:12px 23px;box-shadow:0 5px #a84c7b}
+.note{font-size:10px;color:#c9c4df;line-height:1.8;margin-top:12px}
+#shop{display:none;position:absolute;inset:0;z-index:4;background:#10172bdc;place-items:center;padding:14px}
+.shopcard{width:min(650px,100%);background:#242746;border:3px solid #ffe4bf;border-radius:16px;padding:18px;color:#fff1d6;box-shadow:7px 7px #080d1b}
+.shoprow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #ffffff25;font-size:12px}
+.buy{transition:transform .12s,filter .12s;}.buy:hover{transform:translateY(-2px);filter:brightness(1.15)}.buy:active{transform:translateY(3px)}.buy{border:0;border-radius:7px;padding:8px 10px;background:#ffcf79;color:#33213c;font:900 12px "Vazirmatn",sans-serif;white-space:nowrap}
+.close{float:right;background:#55466c;color:#fff;border:1px solid #fff;border-radius:7px;padding:5px 9px}
+@media(max-height:460px){.hud{top:5px}.box{padding:4px 7px}#quest{top:48px}.controls{bottom:6px}.ctrl{width:43px;height:43px}#shopBtn{bottom:7px}}
+
+@keyframes fadeIn{from{opacity:0;transform:scale(1.025)}to{opacity:1;transform:scale(1)}}
+@keyframes pop{0%{transform:scale(.7)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.shopcard{position:relative;overflow:hidden}.shophero{display:flex;align-items:center;gap:14px;background:#171d38;border:2px solid #8277a9;border-radius:12px;padding:10px;margin:12px 0}.shophero .pet{font-size:42px;animation:floaty 1.8s infinite}.shophero .zahraMini{font-size:35px}.shoprow{font-size:clamp(12px,1.2vw,14px);line-height:1.65;text-shadow:0 1px 2px #090d20}
+/* Mobile landscape: rotate the complete playfield around the viewport centre. */
+@media (orientation:portrait){body{display:block}#game{position:fixed;left:50%;top:50%;width:100dvh;height:100vw;max-width:none;max-height:none;aspect-ratio:auto;transform:translate(-50%,-50%) rotate(90deg);border-width:2px}}
+@media (orientation:landscape){#game{width:100vw;height:100dvh;max-width:none;max-height:none;aspect-ratio:auto}}
+@media(max-width:700px){.hud{font-size:clamp(9px,1.8vw,13px)}.box{padding:5px 7px}#health{font-size:14px}#quest{font-size:9px;top:58px}.ctrl{width:clamp(42px,8vh,58px);height:clamp(42px,8vh,58px)}#shopBtn{font-size:10px;padding:8px 10px}.panel{max-height:92%;overflow:auto}.sub{font-size:12px}}
+#game{border:0;box-shadow:0 0 0 2px #c7b5dc,0 12px 45px #000b}
+.overlay{background:radial-gradient(ellipse at 50% 42%,#283452d9 0%,#101629f5 75%),repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 4px)}
+.panel{background:linear-gradient(145deg,#2c3155,#1b203c);border-color:#f8dfb5;box-shadow:0 0 0 4px #171a33,0 0 38px #f28cb533,8px 9px #080d1b}
+.mainbtn{transition:transform .15s,filter .15s,box-shadow .15s;animation:floaty 2.4s ease-in-out infinite}.mainbtn:active{transform:translateY(4px) scale(.97);filter:brightness(1.12);box-shadow:0 1px #a84c7b}
+.bloom{font-size:24px;line-height:1.8;margin:10px 0;animation:floaty 1.4s infinite;text-shadow:0 0 18px #ffb1d1}.shopcard{max-height:94%;overflow:auto;background:radial-gradient(ellipse at 15% 0%,#4c426b,#222541 65%)}
+
+</style></head>
+<body><div id="game">
+<canvas id="c" width="960" height="600"></canvas>
+<div class="hud">
+ <div class="box"><div id="level">۱ · شهر</div><div id="health">سلامتی<div class="hpTrack"><div class="hpFill" id="hpFill"></div></div></div></div>
+ <div class="box"><div id="coin">◈ ۰</div><div id="shield">سپر: خاموش</div></div>
+ <div class="box" id="phase">☀ روز</div>
+</div>
+<div id="quest">ماموریت: از شهر عبور کن و وارد جنگل شو</div>
+<div class="controls">
+ <button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button>
+ <button class="ctrl" id="magic">✧</button><button class="ctrl" id="punch">👊</button><button class="ctrl" id="guard">🛡</button><button class="ctrl" id="talk">💬</button><button class="ctrl" id="jump">↑</button>
+</div><button id="usePotion">🧪<small id="potionCount">۰</small></button><button id="shopBtn">🛍 فروشگاه</button>
+<div id="shop"><div class="shopcard"><button class="close" id="closeShop">بستن ×</button><h2 style="margin:5px 0 12px;color:#ff9abb">فروشگاه جادویی</h2><div id="wallet" style="color:#ffdc82">سکه‌ها: ۰</div><div id="shopMood" style="color:#a8eac5;font-size:12px;margin:8px 0">ارتقاهای زهرا</div> <div class="shoprow"><span>🧪 معجون درمان<br><small>یک معجون برای بازیابی سلامتی</small></span><button class="buy" data-buy="potion">۸ سکه</button></div>
+ <div class="shoprow"><span>🛡 سپر جادویی<br><small>مدتی از برخورد محافظت می‌کند</small></span><button class="buy" data-buy="shield">۱۰ سکه</button></div>
+ <div class="shoprow"><span>💨 کفش باد<br><small>سرعت حرکت بیشتر می‌شود</small></span><button class="buy" data-buy="speed">۱۴ سکه</button></div>
+ <div class="shoprow"><span>👊 قدرت مشت<br><small>آسیب ضربهٔ نزدیک بیشتر می‌شود</small></span><button class="buy" data-buy="power">۱۶ سکه</button></div><div class="shoprow"><span>✨ نیروی جادو<br><small>جادو قوی‌تر می‌شود</small></span><button class="buy" data-buy="magic">۱۶ سکه</button></div>
+ <p style="font-size:10px;color:#c9c4df">سکه‌ها را در مسیر جمع کن. سپر پس از چند لحظه دوباره قابل خرید است.</p></div></div>
+<div class="overlay" id="overlay"><div class="panel"><h1>ZAHRA</h1><div class="sub">🌸 ماجرای سبد گل و جادوی ماه 🌙<br>از شهر روشن، از جنگل روز و شب بگذر<br>گل‌ها را نجات بده و به باغ مخفی برس.</div><button class="mainbtn" id="start">شروع ماجراجویی ✨</button><div class="note">حرکت: ← → یا دکمه‌ها · پرش: Space / ↑<br>جادو: X · مشت: Z · گارد: C · تعامل: E / 💬 · معجون: V</div></div></div>
+</div>
+<script>
+(()=>{
+const c=document.getElementById('c'),g=c.getContext('2d'),W=960,H=600,FLOOR=500;
+const $=id=>document.getElementById(id);
+let scene=0,phase=0,cam=0,tick=0,active=false,finished=false,coins=0,hearts=100,maxHearts=100,shield=0,speedLv=0,magicLv=0,powerLv=0,magicCd=0,invuln=0,worldLen=1900,questStep=0,potions=1,guarding=false,punchCd=0,keyFound=false,doorOpen=false,interactHint=false;
+const held={left:false,right:false},p={x:65,y:448,w:34,h:50,vx:0,vy:0,ground:true,face:1};
+let enemies=[],coinsArr=[],platforms=[],sparkles=[],lastShot=0,damageFlash=0,deathTimer=0,dead=false,coinPops=[],npcs=[],pets=[],droppings=[],keyObj=null,doorX=0;
+const scenes=[{name:'شهر گل‌فروش‌ها',len:1900,sky:'#86a9e8',hills:'#64749b',ground:'#554e70'},{name:'جنگل زمزمه‌ها',len:2300,sky:'#9ed8bb',hills:'#538c75',ground:'#345d52'},{name:'درهٔ مهتاب',len:1900,sky:'#9a8fc7',hills:'#677d80',ground:'#496b62'},{name:'برج بادها · پارکور',len:1750,sky:'#a6b8d2',hills:'#66728c',ground:'#454b68'},{name:'دروازهٔ باستانی · کلید',len:1900,sky:'#827eaa',hills:'#565675',ground:'#393e5b'},{name:'باغ مخفی',len:1500,sky:'#a7cfae',hills:'#5c9875',ground:'#426b55'}];
+function rand(a,b){return a+Math.random()*(b-a)}
+function build(){
+ enemies=[];coinsArr=[];platforms=[];npcs=[];pets=[];droppings=[];keyObj=null;doorX=worldLen-170;
+ for(let x=260;x<worldLen-180;x+=rand(145,230)){
+  if(Math.random()<.72)enemies.push({x,y:FLOOR-38,w:42,h:34,type:scene===1?(phase?'wolf':'slime'):(scene===0?'drone':'spirit'),dir:Math.random()<.5?-1:1,alive:true,base:x,hp:2+scene+Math.floor(x/850),maxHp:2+scene+Math.floor(x/850),level:1+scene+Math.floor(x/850)});
+  if(Math.random()<.9)coinsArr.push({x:x+rand(45,100),y:FLOOR-rand(65,145),got:false});
+  if(Math.random()<.85)platforms.push({x:x+rand(10,95),y:FLOOR-rand(95,205),w:rand(95,145),h:17});
+ }
+ for(let i=0;i<8;i++)coinsArr.push({x:150+i*95,y:FLOOR-60-(i%2)*30,got:false});
+ if(scene===3){platforms=[];for(let i=0;i<15;i++)platforms.push({x:100+i*112,y:430-(i%5)*72,w:105,h:18});}
+ if(scene===4){keyObj={x:worldLen*.53,y:FLOOR-95,got:false};doorOpen=false;}
+ npcs=[{x:430,y:FLOOR-48,kind:'person',said:false},{x:scene===0?1050:scene*180+760,y:FLOOR-40,kind:'person',said:false}];pets=[{x:scene===0?780:scene*160+900,y:FLOOR-25,type:'cat',pet:false},{x:scene===1?1450:scene*140+1200,y:FLOOR-25,type:'dog',pet:false}];
+}
+function hud(){ $('level').textContent=(scene+1)+' / ۶ · '+scenes[scene].name;$('hpFill').style.width=Math.max(0,hearts/maxHearts*100)+'%';$('health').firstChild.textContent='سلامتی '+Math.ceil(hearts)+'٪';$('coin').textContent='◈ '+coins;$('shield').textContent=shield>0?'سپر: فعال':'سپر: خاموش';$('phase').textContent=scene===1?(phase?'☾ شب':'☀ روز'):(scene>=2?'🌙 مهتاب':'☀ روز');$('potionCount').textContent=potions;}
+function msg(t){$('quest').textContent=t}
+function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function text(t,x,y,size,col,align='left'){g.font='900 '+size+'px Vazirmatn, Tahoma, sans-serif';g.textAlign=align;g.fillStyle='#182039';g.fillText(t,x+2,y+2);g.fillStyle=col;g.fillText(t,x,y)}
+function flower(x,y,s=1,col='#ff91ba'){
+ rect(x-2*s,y+3*s,4*s,19*s,'#438e6c');rect(x-10*s,y+12*s,10*s,4*s,'#70c28a');rect(x+2*s,y+17*s,10*s,4*s,'#70c28a');
+ for(let i=0;i<5;i++){let a=i*6.283/5;rect(x+Math.cos(a)*7*s-4*s,y+Math.sin(a)*7*s-4*s,8*s,8*s,col)}rect(x-3*s,y-3*s,6*s,6*s,'#ffe58d');
+}
+function background(){
+ let s=scenes[scene],night=scene===1&&phase===1;
+ let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,night?'#111b42':s.sky);gr.addColorStop(1,night?'#53617e':'#ffe1bd');g.fillStyle=gr;g.fillRect(0,0,W,H);
+ if(night){g.fillStyle='#fff0c5';g.beginPath();g.arc(790,100,35,0,7);g.fill();g.fillStyle='#29355d';g.beginPath();g.arc(805,88,31,0,7);g.fill();for(let i=0;i<55;i++){let x=(i*173)%W,y=(i*71)%260;rect(x,y,2,2,'#fff5ce')}}
+ else{g.fillStyle='#fff1a7';g.beginPath();g.arc(800,100,33,0,7);g.fill();g.fillStyle='#fff8d8';g.fillRect(790,65,3,7);g.fillRect(773,95,5,3)}
+ // distant atmospheric motes and layered silhouettes
+ if(night){ambient.forEach(a=>{g.globalAlpha=a.a*(.65+.35*Math.sin(tick*.04+a.x));rect((a.x-cam*.08+960)%960,a.y,a.r,a.r,'#d9e8ff')});g.globalAlpha=1}
+ for(let i=0;i<14;i++){let x=((i*105-cam*.25)%(W+120)+W+120)%(W+120)-40;let h=scene===0?100+(i*43%150):125+(i*29%120);rect(x,FLOOR-h,70,h,scene===0?'#69799c':s.hills);if(scene===0){rect(x+12,FLOOR-h+17,9,12,'#ffe0a2');rect(x+39,FLOOR-h+17,9,12,'#ffe0a2')}else{rect(x+7,FLOOR-h-17,56,35,night?'#234b4a':'#397c63');rect(x+15,FLOOR-h-31,39,20,night?'#2b5b54':'#579773')}}
+ rect(0,FLOOR,W,H-FLOOR,s.ground);rect(0,FLOOR,W,9,scene===0?'#f6b48d':'#83c995');
+ for(let x=0;x<W;x+=28){rect(x,FLOOR+30,13,4,'#ffffff12');rect(x+5,FLOOR+9,3,3,scene===0?'#d18b83':'#a6d18b');rect(x+17,FLOOR+54,5,3,'#182c3540')}
+ // foreground grass blades and tiny stones
+ for(let i=0;i<75;i++){let x=(i*41-cam*.96+960)%960;rect(x,FLOOR+((i*13)%24),2,4,i%3?'#a6d18b':'#e5c58b')}
+}
+function drawPlayer(){
+ let x=p.x-cam,y=p.y+(p.ground&&Math.abs(p.vx)>.2?Math.sin(tick*.28)*2:0);g.save();if(invuln>0&&Math.floor(tick/5)%2===0)g.globalAlpha=.42;
+ if(shield>0){g.strokeStyle='#9ee9ff';g.lineWidth=3;g.beginPath();g.arc(x+17,y+25,31+Math.sin(tick*.12)*3,0,7);g.stroke()}
+ // shadow and character with flower basket
+ g.fillStyle='rgba(8,14,30,.38)';g.beginPath();g.ellipse(x+17,Math.min(FLOOR-2,y+51),18,5,0,0,Math.PI*2);g.fill();
+ // basket on back
+ rect(x+(p.face>0?-7:27),y+23,14,17,'#a86d55');rect(x+(p.face>0?-8:26),y+22,16,4,'#e8b778');
+ flower(x+(p.face>0?-1:35),y+20,.55,'#ff9ac4');
+ // hair, face, dress, arms, shoes
+ rect(x+7,y,22,10,'#49304f');rect(x+3,y+7,28,18,'#f4c09e');rect(x+2,y+4,8,18,'#49304f');rect(x+24,y+4,8,17,'#49304f');
+ rect(x+9,y+14,4,4,'#2c2740');rect(x+22,y+14,4,4,'#2c2740');rect(x+15,y+21,7,2,'#d66e82');
+ rect(x+4,y+25,27,17,'#f176a5');rect(x+1,y+29,7,11,'#f4c09e');rect(x+28,y+29,7,11,'#f4c09e');
+ rect(x+7,y+41,9,7,'#625078');rect(x+20,y+41,9,7,'#625078');rect(x+4,y+47,14,4,'#25213d');rect(x+18,y+47,14,4,'#25213d');
+ if(Math.abs(p.vx)>.2&&p.ground){rect(x+5,y+49+(Math.sin(tick*.28)>0?2:0),10,3,'#f5c2a0');rect(x+20,y+49+(Math.sin(tick*.28)<0?2:0),10,3,'#f5c2a0')}g.restore();
+ rect(x+10,y-4,17,5,'#ffcf7a');rect(x+14,y-7,9,4,'#ffcf7a');
+}
+function drawEnemy(e){
+ let x=e.x-cam,y=e.y;if(!e.alive)return;
+ rect(x+4,y-12,34,4,'#291f38');rect(x+4,y-12,34*(e.hp/e.maxHp),4,'#ff668d');text('لول '+e.level,x+20,y-17,10,'#fff0bd','center');
+ if(e.type==='wolf'){
+  rect(x+5,y+12,31,19,'#777c91');rect(x+2,y+4,18,18,'#9298aa');rect(x+3,y,7,10,'#555d77');rect(x+14,y,7,10,'#555d77');rect(x+16,y+11,4,4,'#ffcf7a');rect(x+27,y+17,5,4,'#25213d');rect(x+8,y+30,7,7,'#555d77');rect(x+29,y+30,7,7,'#555d77');rect(x+33,y+16,12,5,'#777c91');
+ }else if(e.type==='drone'){rect(x+5,y+8,31,22,'#7883a9');rect(x+11,y+14,5,5,'#ffdb85');rect(x+25,y+14,5,5,'#ffdb85');rect(x,y+3,12,4,'#b9d8e8');rect(x+29,y+3,12,4,'#b9d8e8');}
+ else if(e.type==='slime'){rect(x+4,y+16,34,18,'#74c6a0');rect(x+9,y+8,25,13,'#74c6a0');rect(x+12,y+20,4,4,'#23304a');rect(x+26,y+20,4,4,'#23304a')}
+ else{rect(x+8,y+5,27,27,'#b49ae8');rect(x+13,y+12,5,5,'#fff0bd');rect(x+26,y+12,5,5,'#fff0bd');rect(x+17,y+23,11,3,'#765e9b')}
+}
+let shots=[],magicBursts=[],ambient=[];
+for(let i=0;i<90;i++)ambient.push({x:rand(0,960),y:rand(0,500),r:rand(1,2.4),a:rand(.15,.55),v:rand(.12,.45)});
+function cast(){if(!active||magicCd>0)return;magicCd=300;shots.push({x:p.x+(p.face>0?32:-12),y:p.y+22,vx:p.face*(7+magicLv*1.6),life:65,damage:4+magicLv*2});magicBursts.push({x:p.x+17,y:p.y+25,life:22});for(let i=0;i<7;i++)sparkles.push({x:p.x+15,y:p.y+22,vx:rand(-2,2),vy:rand(-3,1),life:18})}
+function drawWorld(){
+ background();
+ // Original pixel landmarks: Paris tower, domed palace, pyramids, and moonlit shrine silhouettes
+ if(scene===0){let lx=610-cam*.18;if(lx>-100&&lx<1000){g.fillStyle='#8c7597';g.beginPath();g.moveTo(lx+42, FLOOR-5);g.lineTo(lx+58,FLOOR-170);g.lineTo(lx+74,FLOOR-5);g.closePath();g.fill();rect(lx+48,FLOOR-116,20,5,'#e6bd9b');rect(lx+53,FLOOR-154,10,5,'#e6bd9b');rect(lx+35,FLOOR-68,44,4,'#d8a98f');rect(lx+43,FLOOR-30,34,4,'#d8a98f')}}
+ if(scene>=2){let lx=700-cam*.2;if(lx>-120&&lx<1000){rect(lx,FLOOR-95,110,95,'#59627d');g.fillStyle='#e2c6a0';g.beginPath();g.arc(lx+55,FLOOR-95,47,Math.PI,0);g.fill();rect(lx+7,FLOOR-104,96,9,'#e8d1ad');rect(lx+45,FLOOR-151,20,9,'#e8d1ad');rect(lx+52,FLOOR-165,6,14,'#e8d1ad')}}
+ for(let i=0;i<24;i++){let wx=i*47-cam*.72;if(wx>-30&&wx<W+30){if(scene===0){rect(wx,FLOOR-65,34,65,'#88718d');rect(wx+5,FLOOR-58,7,9,'#ffdf9a');rect(wx+20,FLOOR-42,7,9,'#ffdf9a');rect(wx+10,FLOOR-82,14,17,'#b98c9d')}else{rect(wx+12,FLOOR-44,7,44,'#795744');rect(wx-1,FLOOR-75,34,34,scene===1?'#3e8966':'#456d62');rect(wx+4,FLOOR-91,24,24,scene===1?'#58a879':'#648b78');for(let j=0;j<3;j++)rect(wx+j*10,FLOOR-18-(j%2)*8,3,5,'#b8d78b')}}}
+ if(scene===1){for(let i=0;i<16;i++){let fx=(i*67-cam*.62+960)%960,fy=230+(i*53)%190+Math.sin(tick*.045+i)*7;g.globalAlpha=.35+.45*(.5+.5*Math.sin(tick*.08+i));g.fillStyle=phase?'#d5e8a0':'#fff0a8';g.shadowColor=g.fillStyle;g.shadowBlur=10;g.beginPath();g.arc(fx,fy,2.2,0,Math.PI*2);g.fill();g.shadowBlur=0}g.globalAlpha=1;for(let i=0;i<5;i++){let tx=(i*225-cam*.85+960)%960;rect(tx,FLOOR-73,4,22,'#674b43');rect(tx-4,FLOOR-83,12,12,'#ffc978');g.fillStyle='#ffb85e';g.shadowColor='#ff9a4c';g.shadowBlur=13;g.beginPath();g.arc(tx+2,FLOOR-82,5,0,Math.PI*2);g.fill();g.shadowBlur=0}}
+ for(let i=0;i<42;i++){let fx=((i*71-cam*.9)%(W+80)+W+80)%(W+80)-20;if(scene>0)flower(fx,FLOOR-10-(i%3)*5,.25,i%2?'#ff9bbd':'#fff0a5')}
+ platforms.forEach(a=>{let x=a.x-cam;if(x>-120&&x<W+120){rect(x,a.y,a.w,a.h,'#b88971');rect(x,a.y,a.w,5,'#f5d4a0');rect(x+13,a.y+8,13,3,'#815e64')}});
+ coinsArr.forEach(a=>{if(a.got)return;let x=a.x-cam;if(x>-20&&x<W+20){let spin=Math.max(.16,Math.abs(Math.cos(tick*.09)));g.save();g.translate(x,a.y+Math.sin(tick*.08)*2);g.scale(spin,1);g.shadowColor='#ffd76b';g.shadowBlur=12;let cg=g.createRadialGradient(-5,-6,1,0,0,15);cg.addColorStop(0,'#fff8bf');cg.addColorStop(.38,'#ffdb68');cg.addColorStop(.78,'#d78b2e');cg.addColorStop(1,'#75452c');g.fillStyle=cg;g.beginPath();g.arc(0,0,12,0,Math.PI*2);g.fill();g.shadowBlur=0;g.strokeStyle='#fff0a0';g.lineWidth=2;g.beginPath();g.arc(0,0,8,0,Math.PI*2);g.stroke();g.fillStyle='#fff3b0';g.fillRect(-2,-6,4,12);g.restore();}});
+ enemies.forEach(drawEnemy);
+ npcs.forEach(n=>{let x=n.x-cam;if(x>-40&&x<W+40){rect(x+8,n.y,22,18,'#d7a47f');rect(x+5,n.y-13,28,17,'#6a4b64');rect(x+8,n.y+18,22,22,'#6483a2');text('E',x+18,n.y-19,10,'#fff2a8','center')}});pets.forEach(a=>{let x=a.x-cam;if(x>-40&&x<W+40){if(a.type==='cat'){rect(x+4,a.y-15,28,17,'#d5a77d');rect(x+5,a.y-22,8,10,'#d5a77d');rect(x+23,a.y-22,8,10,'#d5a77d');rect(x+10,a.y-9,3,3,'#30243a');rect(x+23,a.y-9,3,3,'#30243a')}else{rect(x+3,a.y-14,32,18,'#a87955');rect(x+7,a.y-23,19,14,'#a87955');rect(x+9,a.y-27,7,9,'#704c43');rect(x+23,a.y-27,7,9,'#704c43')}if(a.pet)text('♥',x+18,a.y-29,13,'#ff9fc4','center')}});
+ if(keyObj&&!keyObj.got){let kx=keyObj.x-cam;g.save();g.shadowColor='#ffe36f';g.shadowBlur=14;g.strokeStyle='#ffdf76';g.lineWidth=5;g.beginPath();g.arc(kx,keyObj.y,9,0,Math.PI*2);g.stroke();g.fillRect(kx+7,keyObj.y-2,22,4);g.restore()}if(scene===4){let dx=doorX-cam;rect(dx,FLOOR-145,58,145,doorOpen?'#8caa86':'#55445f');rect(dx+8,FLOOR-135,42,135,'#252944');text(doorOpen?'باز':'قفل',dx+29,FLOOR-154,12,'#fff0c1','center')}
+ droppings.forEach(d=>{g.fillStyle='#eee2c9';g.beginPath();g.ellipse(d.x-cam,d.y,5,8,0,0,7);g.fill()});
+ shots.forEach(s=>{let x=s.x-cam;g.save();g.shadowColor='#a9fff5';g.shadowBlur=20;g.fillStyle='#9df7ef';g.beginPath();g.ellipse(x+7,s.y+4,11,7,0,0,Math.PI*2);g.fill();g.fillStyle='#fff6d2';g.beginPath();g.arc(x+7,s.y+4,4,0,Math.PI*2);g.fill();g.restore();for(let k=1;k<4;k++){g.globalAlpha=.35-k*.07;g.fillStyle='#c9a8ff';g.fillRect(x-s.vx*k*.8,s.y+2,4,4)}g.globalAlpha=1;});
+ for(let i=0;i<14;i++){let x=i*82-cam*.8;if(scene>=2&&x>-30&&x<W+30)flower(x,FLOOR-26,1.15,i%2?'#ff8eb9':'#fff0a5')}
+ magicBursts.forEach(b=>{g.globalAlpha=Math.max(0,b.life/22);g.strokeStyle='#b9fff0';g.lineWidth=3;g.beginPath();g.arc(b.x-cam,b.y,24-b.life*.35,0,Math.PI*2);g.stroke();g.globalAlpha=1});
+ sparkles.forEach(a=>{g.globalAlpha=Math.min(1,a.life/14);rect(a.x-cam,a.y,3,3,a.life%2?'#fff1a8':'#a9fff1')});g.globalAlpha=1;
+ drawPlayer();drawPopups();if(guarding){g.strokeStyle='#9ee9ff';g.lineWidth=5;g.beginPath();g.arc(p.x-cam+17,p.y+25,38,0,Math.PI*2);g.stroke();}if(damageFlash>0){g.fillStyle='rgba(255,45,75,'+(damageFlash/75)+')';g.fillRect(0,0,W,H);damageFlash--}
+}
+function hurt(){if(invuln>0||shield>0||guarding||dead)return;hearts-=18;invuln=100;damageFlash=18;p.vx=-p.face*5.5;p.vy=-6.5;p.ground=false;hud();if(hearts<=0){dead=true;deathTimer=0;active=false;setTimeout(()=>{ $('overlay').style.display='grid';$('overlay').innerHTML=`<div class="panel"><h1 style="color:#ff668d">باختی!</h1><div class="sub">زهرا آسیب دید... اما قهرمان‌ها دوباره تلاش می‌کنند 🌸<br>از اول شروع کن و این بار قوی‌تر شو.</div><button class="mainbtn" id="again">شروع دوباره ↻</button></div>`;$('again').onclick=()=>location.reload()},650)} }
+function drawPopups(){coinPops.forEach(a=>{text('+1',a.x-cam,a.y,15,'#fff39a','center');a.y-=.8;a.life--});coinPops=coinPops.filter(a=>a.life>0)}
+function update(){
+ if(!active||finished)return;tick++;
+ let sp=3.7+speedLv*.65;p.vx=(held.right?sp:0)-(held.left?sp:0);if(p.vx)p.face=Math.sign(p.vx);p.x+=p.vx;p.vy+=.58;p.y+=p.vy;p.ground=false;
+ if(p.y+p.h>=FLOOR){p.y=FLOOR-p.h;p.vy=0;p.ground=true}
+ platforms.forEach(a=>{if(p.x+p.w>a.x&&p.x<a.x+a.w&&p.y+p.h>=a.y&&p.y+p.h<=a.y+17&&p.vy>=0){p.y=a.y-p.h;p.vy=0;p.ground=true}});
+ p.x=Math.max(0,Math.min(worldLen-p.w,p.x));
+ coinsArr.forEach(a=>{if(!a.got&&Math.abs((p.x+17)-a.x)<25&&Math.abs((p.y+25)-a.y)<35){a.got=true;coins++;coinPops.push({x:a.x,y:a.y,life:38});hud()}});
+ enemies.forEach(e=>{if(!e.alive)return;let chase=Math.abs(p.x-e.x)<260?Math.sign(p.x-e.x):e.dir;let rate=e.level>=3?(tick%180<90?2.8:1.9):(e.level===2?1.55:.8);e.x+=chase*rate;if(e.level===2&&tick%95===0&&Math.abs(p.x-e.x)<190)e.vy=-6;e.y+=e.vy||0;e.vy=(e.vy||0)+.5;if(e.y>FLOOR-e.h){e.y=FLOOR-e.h;e.vy=0;}if(Math.abs(e.x-e.base)>100)e.dir*=-1;if(p.x+p.w>e.x&&p.x<e.x+e.w&&p.y+p.h>e.y+5&&p.y<e.y+e.h){if(p.vy>2&&p.y+p.h-e.y<20){e.hp-=2;p.vy=-8;if(e.hp<=0){e.alive=false;coins++;coinPops.push({x:e.x,y:e.y,life:38})}hud()}else hurt()}});
+ shots.forEach(s=>{s.x+=s.vx;s.life--;enemies.forEach(e=>{if(e.alive&&s.x>e.x&&s.x<e.x+e.w&&s.y>e.y&&s.y<e.y+e.h){magicBursts.push({x:s.x,y:s.y,life:22});for(let k=0;k<8;k++)sparkles.push({x:s.x,y:s.y,vx:rand(-3,3),vy:rand(-3,3),life:22});e.hp-=s.damage;s.life=0;if(e.hp<=0){e.alive=false;coins++;coinPops.push({x:e.x,y:e.y,life:38})}hud()}})});shots=shots.filter(s=>s.life>0);magicBursts.forEach(b=>b.life--);magicBursts=magicBursts.filter(b=>b.life>0);
+ sparkles.forEach(a=>{a.x+=a.vx;a.y+=a.vy;a.life--});sparkles=sparkles.filter(a=>a.life>0);
+ magicCd=Math.max(0,magicCd-1);punchCd=Math.max(0,punchCd-1);shield=Math.max(0,shield-1);
+ if(tick%900===0){let bx=cam+rand(120,780);droppings.push({x:bx,y:40,vy:2.8,life:220});}droppings.forEach(d=>{d.y+=d.vy;if(d.y>p.y&&d.y<p.y+p.h&&Math.abs(d.x-p.x-17)<22){if(!guarding&&shield<=0)hurt();d.life=0;}});droppings=droppings.filter(d=>d.life>0);
+ if(keyObj&&!keyObj.got&&Math.abs(p.x-keyObj.x)<38&&Math.abs(p.y-keyObj.y)<70){keyObj.got=true;msg('کلید باستانی را پیدا کردی! حالا به دروازه برو.');}if(scene===4&&p.x>doorX-50&&!keyFound){if(keyObj&&keyObj.got){keyFound=true;doorOpen=true;msg('دروازه باز شد! وارد گذرگاه شو.')}else{p.x=doorX-55;msg('در قفل است؛ کلید طلایی را پیدا کن!')}}invuln=Math.max(0,invuln-1);
+ cam=Math.max(0,Math.min(worldLen-W,p.x-270));
+ if(scene===1&&p.x>worldLen*.48&&questStep===0){questStep=1;msg('جنگل عمیق‌تر شد... شب از راه می‌رسد 🌙')}
+ if(scene===1&&p.x>worldLen*.52&&phase===0){phase=1;enemies.forEach(e=>{if(e.alive){e.type='wolf';e.y=FLOOR-38}});hud();msg('شب شد! گرگ‌ها در جنگل پیدایشان شده‌اند.')}
+ if(p.x>worldLen-95&& (scene!==4||doorOpen)){if(scene===5){gardenPrompt();return}nextScene();}
+}
+function nextScene(){
+ $('quest').style.animation='pop .5s';setTimeout(()=>$('quest').style.animation='',550);
+ if(scene<5){scene++;phase=scene===1?0:1;worldLen=scenes[scene].len;let qs=['','جنگل را بگرد و از موجودات شب‌زی عبور کن.','از درهٔ مهتابی بگذر؛ مسیر سکوها را پیدا کن.','از دیواره‌ها و سکوها بالا برو؛ سقوط نکن!','کلید طلایی را پیدا کن و دروازه را باز کن.','به جایگاه لیلیوم برو و گل را بکار.'];msg(qs[scene]);}else{finish();return}
+ p.x=50;p.y=FLOOR-p.h;p.vy=0;cam=0;build();hud();
+}
+function gardenPrompt(){active=false;$('overlay').style.display='grid';$('overlay').innerHTML=`<div class="panel"><h1>باغ مخفی پیدا شد!</h1><div class="sub">جایگاه خالی وسط باغ منتظر لیلیوم است.<br>گل را در خاک بکار تا جادوی ماه بیدار شود.</div><div style="font-size:42px;margin:12px">🌱 ✨ 🌸</div><button class="mainbtn" id="plant">گذاشتن لیلیوم 🌷</button></div>`;$('plant').onclick=()=>{for(let i=0;i<55;i++)sparkles.push({x:rand(0,960),y:rand(80,540),vx:rand(-2,2),vy:rand(-3,1),life:90});finish()}}
+function finish(){finished=true;active=false;$('overlay').style.display='grid';$('overlay').innerHTML=`<div class="panel"><h1>🌸 باغ شکوفه‌ها 🌸</h1><div class="sub">زهرا لیلیوم را در جایگاهش کاشت...<br>جادوی ماه در باغ پیچید و همه‌جا پر از گل شد!<br><div class="bloom">🌷 🌸 🌼 🌺 🌷<br>🌼 🌺 🌸 🌷 🌼</div><b style="color:#ff9abb">پایان ماجرای زهرا</b><br><small>سکه‌های جمع‌شده: ${coins}</small></div><button class="mainbtn" id="again">یک ماجرای دیگر ↻</button></div>`;$('again').onclick=()=>location.reload()}
+function draw(){drawWorld();update();requestAnimationFrame(draw)}
+function jump(){if(active&&p.ground){p.vy=-12.3;p.ground=false}}
+function bind(id,key){let b=$(id),on=e=>{e.preventDefault();held[key]=true;b.classList.add('down')},off=e=>{e.preventDefault();held[key]=false;b.classList.remove('down')};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(v=>b.addEventListener(v,off))}
+bind('left','left');bind('right','right');$('guard').addEventListener('pointerdown',e=>{e.preventDefault();guarding=true});['pointerup','pointercancel','pointerleave'].forEach(v=>$('guard').addEventListener(v,()=>guarding=false));$('punch').addEventListener('pointerdown',e=>{e.preventDefault();punch()});$('talk').addEventListener('pointerdown',e=>{e.preventDefault();interact()});$('usePotion').addEventListener('pointerdown',e=>{e.preventDefault();usePotion()});$('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});$('magic').addEventListener('pointerdown',e=>{e.preventDefault();cast()});
+window.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')held.left=true;if(e.key==='ArrowRight'||e.key==='d')held.right=true;if(e.key===' '||e.key==='ArrowUp') {e.preventDefault();jump()}if(e.key.toLowerCase()==='x')cast();if(e.key.toLowerCase()==='z')punch();if(e.key.toLowerCase()==='c')guarding=true;if(e.key.toLowerCase()==='v')usePotion();if(e.key.toLowerCase()==='e')interact();if(e.key.toLowerCase()==='b')openShop()});
+window.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')held.left=false;if(e.key==='ArrowRight'||e.key==='d')held.right=false;if(e.key.toLowerCase()==='c')guarding=false});
+function openShop(){if(!active)return;$('wallet').textContent='سکه‌ها: '+coins;$('shopMood').textContent='🐾 زهرا گربه را ناز می‌کند';$('shop').style.display='grid'}
+$('shopBtn').onclick=openShop;$('closeShop').onclick=()=>$('shop').style.display='none';
+document.querySelectorAll('.buy').forEach(b=>b.onclick=()=>{let type=b.dataset.buy,cost={potion:8,shield:10,speed:14,magic:16,power:16}[type];if(coins<cost){$('wallet').textContent='سکه کافی نیست! هنوز '+coins+' سکه داری.';return}coins-=cost;
+ if(type==='potion')potions=Math.min(9,potions+1);
+ if(type==='shield')shield=60*12;if(type==='speed')speedLv=Math.min(4,speedLv+1);if(type==='magic')magicLv=Math.min(5,magicLv+1);if(type==='power')powerLv=Math.min(8,powerLv+1);
+ hud();$('wallet').textContent='خرید انجام شد! سکه‌ها: '+coins;$('shopMood').textContent='✨ زهرا خوشحال شد! ارتقا گرفت';$('shopMood').style.animation='pop .35s';setTimeout(()=>$('shopMood').textContent='آمادهٔ ماجراجویی بعدی!',900);
+});
+function punch(){if(!active||punchCd>0)return;punchCd=28;for(const e of enemies){if(e.alive&&Math.abs(e.x-(p.x+p.face*42))<58&&Math.abs(e.y-p.y)<52){e.hp-=3+powerLv*2;for(let k=0;k<8;k++)sparkles.push({x:e.x+18,y:e.y+18,vx:rand(-3,3),vy:rand(-3,1),life:20});if(e.hp<=0){e.alive=false;coins++;coinPops.push({x:e.x,y:e.y,life:38})}}}hud()}
+function usePotion(){if(!active||potions<=0||hearts>=maxHearts)return;potions--;hearts=Math.min(maxHearts,hearts+35);for(let i=0;i<20;i++)sparkles.push({x:p.x+15,y:p.y+20,vx:rand(-3,3),vy:rand(-4,1),life:28});hud()}
+function interact(){if(!active)return;let target=[...npcs,...pets].find(a=>Math.abs(a.x-p.x)<85);if(target){if(target.kind==='person'){msg(target.said?'پیرمرد: راه باغ از جنگل و برج می‌گذرد.':'رهگذر: دنبال باغی؟ از آن‌طرف جنگل برو، بعد برج بادها را بالا برو!');target.said=true}else{target.pet=true;msg(target.type==='cat'?'گربه خرخر می‌کند و خودش را به دست زهرا می‌مالد.':'سگ دم تکان می‌دهد و از خوشحالی می‌پرد!');for(let i=0;i<10;i++)sparkles.push({x:target.x,y:target.y,vx:rand(-2,2),vy:rand(-3,1),life:22})}}else msg('به آدم‌ها و حیوان‌ها نزدیک شو و E را بزن تا تعامل کنی.')}
+$('start').onclick=()=>{$('overlay').style.display='none';active=true;scene=0;phase=0;worldLen=scenes[0].len;build();hud();msg('ماموریت: از شهر عبور کن و سکه‌ها را جمع کن');};
+build();hud();draw();
+})();
+</script></body></html>
