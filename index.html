@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#090711">
+<title>لیلیوم | باغ نور</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090711;color:#fff;font-family:Tahoma,Arial,sans-serif}
+#stage{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+.ui{position:fixed;inset:0;pointer-events:none;padding:clamp(15px,4vw,30px);display:flex;flex-direction:column;justify-content:space-between}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.brand{font:10px ui-monospace,monospace;letter-spacing:.24em;color:#e8c6d6;text-shadow:0 0 16px #ee9fc855}
+.brand b{display:block;font:500 clamp(23px,6vw,34px) Tahoma,Arial,sans-serif;letter-spacing:0;color:#fff;margin-top:8px}
+.pill{border:1px solid #ffffff2b;border-radius:30px;padding:9px 13px;color:#f1d9e5;font:10px ui-monospace,monospace;background:#160f20a8;backdrop-filter:blur(12px);box-shadow:0 0 25px #e78cb51a}
+footer{display:flex;justify-content:space-between;align-items:end;gap:10px;color:#b5a4b8;font:9px ui-monospace,monospace;letter-spacing:.1em}
+.hint{font:11px Tahoma,Arial,sans-serif;color:#f3d9e5;text-align:center;text-shadow:0 2px 12px #000;position:absolute;bottom:72px;left:0;right:0}
+.controls{pointer-events:auto;display:flex;gap:7px;flex-wrap:wrap}
+button{border:1px solid #ffffff35;background:#211627d9;color:#fff1f6;border-radius:28px;padding:10px 13px;font:11px Tahoma,Arial,sans-serif;backdrop-filter:blur(12px);box-shadow:0 4px 20px #0005}
+button:active{transform:scale(.97)}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#090711;z-index:5;transition:opacity .7s}
+#load.hide{opacity:0;pointer-events:none}.loadbox{text-align:center;color:#e9cbd9;font-size:12px}.loader{width:150px;height:2px;background:#ffffff20;margin:16px auto;overflow:hidden}.loader i{display:block;height:100%;width:30%;background:#f5a8c7;animation:load 1s infinite ease-in-out}@keyframes load{from{transform:translateX(-150px)}to{transform:translateX(150px)}}
+@media(max-width:520px){footer{font-size:8px}.pill{font-size:9px}.controls button{padding:9px 10px;font-size:10px}.hint{bottom:82px}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="load"><div class="loadbox">در حال آماده‌سازی باغ لیلیوم<div class="loader"><i></i></div><small>یک لحظه صبر کن…</small></div></div>
+<div class="ui">
+<header><div class="brand">LUMINOUS BOTANICALS <b>باغ لیلیوم</b></div><div class="pill" id="status">✦ در حال شکفتن</div></header>
+<div class="hint" id="hint">گل‌ها در حال شکفتن‌اند…</div>
+<footer><span>DIAMONDART · LILY GARDEN</span><div class="controls">
+<button id="restart">↻ شروع دوباره</button><button id="auto">چرخش خودکار: روشن</button><button id="burst">✧ فشفشه</button>
+</div></footer>
+</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+const host=document.getElementById('stage'),status=document.getElementById('status'),hint=document.getElementById('hint');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x090711);scene.fog=new THREE.FogExp2(0x090711,.035);
+const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.1,100);camera.position.set(0,2.1,12.7);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.35;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffd9e9,0x1a2431,2.0));
+const key=new THREE.DirectionalLight(0xffd4e5,3.2);key.position.set(-4,7,6);scene.add(key);
+const rim=new THREE.PointLight(0x8e9dff,35,18);rim.position.set(4,3,-4);scene.add(rim);
+const warm=new THREE.PointLight(0xff9dbe,24,14);warm.position.set(-3,1,5);scene.add(warm);
+const bouquet=new THREE.Group();scene.add(bouquet);
+const mat=(color,rough=.55,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,side:THREE.DoubleSide});
+const green=mat(0x347957),leafMat=mat(0x4d986a,.42),leafLight=mat(0x83b97d,.43),paper=mat(0xd9aebc,.62),paperInner=mat(0xf1d4d7,.68),ribbon=mat(0x9a3e68,.32),gold=mat(0xf7c66e,.3,.2);
+const flowerMats=[0xf18eac,0xe9789d,0xf5a8bb,0xd85b86,0xf4c0c6,0xe98eab].map(c=>mat(c,.35));
+const assembly=[];
+function addAssembled(obj,delay,duration=1){bouquet.add(obj);assembly.push({obj,delay,duration});return obj}
+function cylinderBetween(a,b,r,material,segments=8){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),v=new THREE.Vector3().subVectors(B,A);let m=new THREE.Mesh(new THREE.CylinderGeometry(r*.82,r,v.length(),segments),material);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());return m}
+function makeLeaf(start,dir,len,width,material,delay){const g=new THREE.Group();let verts=[],idx=[];for(let i=0;i<=12;i++){let t=i/12,ww=Math.sin(Math.PI*t)*width;for(let side of [-1,1]){verts.push(dir[0]*len*t+side*ww,dir[1]*len*t+Math.sin(Math.PI*t)*.15,dir[2]*len*t+side*ww*.25)}}for(let i=0;i<12;i++){let n=i*2;idx.push(n,n+1,n+2,n+1,n+3,n+2)}let geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(idx);geo.computeVertexNormals();let leaf=new THREE.Mesh(geo,material);g.add(leaf);let vein=cylinderBetween([0,0,0],[dir[0]*len,dir[1]*len,dir[2]*len],.012,leafLight,5);g.add(vein);g.position.set(...start);return addAssembled(g,delay,.8)}
+function lilyPetal(length,width,angle,material){const verts=[],indices=[];const rows=18,cols=10;for(let i=0;i<=rows;i++){let t=i/rows;for(let j=0;j<=cols;j++){let u=j/cols*2-1;let spread=Math.sin(Math.PI*t)*width*(.32+.68*t);let r=.12+length*t;let x=Math.cos(angle)*r+Math.cos(angle+Math.PI/2)*u*spread;let z=Math.sin(angle)*r+Math.sin(angle+Math.PI/2)*u*spread;let y=.08+length*t*.55+Math.sin(t*Math.PI)*.24+u*u*.06;verts.push(x,y,z)}}for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){let a=i*(cols+1)+j,b=a+cols+1;indices.push(a,b,a+1,b,b+1,a+1)}let geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();return new THREE.Mesh(geo,material)}
+function makeLily(x,y,z,size,index,delay){const group=new THREE.Group();group.position.set(x,y,z);group.scale.setScalar(.001);const bloom=new THREE.Group();group.add(bloom);
+for(let k=0;k<6;k++){let petal=lilyPetal(.83*size,.38*size,k*Math.PI/3,flowerMats[(index+k)%flowerMats.length]);bloom.add(petal)}
+// trumpet throat
+let throat=new THREE.Mesh(new THREE.SphereGeometry(.19*size,18,12),mat(0xf4c18b,.4));throat.position.y=.2*size;throat.scale.set(1,.7,1);bloom.add(throat);
+for(let k=0;k<6;k++){let a=k*Math.PI/3;let st=new THREE.Vector3(0,.15*size,0),en=new THREE.Vector3(Math.cos(a)*.35*size,.72*size,Math.sin(a)*.35*size);let filament=cylinderBetween(st.toArray(),en.toArray(),.012*size,gold,6);bloom.add(filament);let anther=new THREE.Mesh(new THREE.SphereGeometry(.045*size,8,6),gold);anther.position.copy(en);anther.scale.set(1,1.8,1);bloom.add(anther)}
+let stem=cylinderBetween([0,-1.7*size,0],[0,.05*size,0],.035*size,green,9);group.add(stem);
+addAssembled(group,delay,1.25);
+makeLeaf([x,y-1.25*size,z],[Math.cos(index*2)*.75,.65,Math.sin(index*2)*.75],1.45*size,.28*size,index%2?leafMat:leafLight,delay-.35);
+makeLeaf([x,y-1.5*size,z],[Math.cos(index*2+2)*.8,.45,Math.sin(index*2+2)*.8],1.1*size,.22*size,leafMat,delay-.1);
+return group}
+const flowerPositions=[[-1.45,2.0,.3],[-.65,2.65,-.25],[.25,2.45,.25],[1.2,2.05,-.2],[1.75,1.55,.25],[-1.85,1.15,-.25],[-.65,1.45,.5],[.55,1.45,-.5],[1.45,.95,.5],[-1.15,.45,.2],[.25,.55,-.25],[.95,.25,.3]];
+flowerPositions.forEach((p,i)=>makeLily(p[0],p[1],p[2],i%4===0?.85:.72,i,i*.38+.65));
+// long gathered stems
+for(let i=0;i<16;i++){let a=i*2.4,r=.28+((i*7)%5)*.11,x=Math.cos(a)*r,z=Math.sin(a)*r;let stem=cylinderBetween([x,-3.15,z],[x*.45,.45+(i%4)*.35,z*.45],.025,green,7);addAssembled(stem,.1+i*.035,.8)}
+// tall elegant wrapping cone, open top
+const wrap=new THREE.Mesh(new THREE.CylinderGeometry(.85,1.72,3.15,64,1,true),paper);wrap.position.set(0,-1.35,0);wrap.rotation.z=-.12;addAssembled(wrap,5.25,1.3);
+const innerCone=new THREE.Mesh(new THREE.CylinderGeometry(.82,1.64,3.05,64,1,true),paperInner);innerCone.position.set(0,-1.34,-.025);innerCone.rotation.z=-.12;addAssembled(innerCone,5.35,1.2);
+// rolled paper rim
+const rimTube=new THREE.Mesh(new THREE.TorusGeometry(1.13,.035,10,64),paperInner);rimTube.position.set(0,.15,0);rimTube.rotation.x=Math.PI/2;addAssembled(rimTube,5.7,.7);
+// ribbon around lower wrap and bow
+const band=new THREE.Mesh(new THREE.TorusGeometry(1.03,.095,12,64),ribbon);band.position.set(0,-2.05,0);band.rotation.x=Math.PI/2;addAssembled(band,6.1,.65);
+function bowLoop(sign){let curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,-2.0,.95),new THREE.Vector3(sign*.75,-1.75,1.05),new THREE.Vector3(sign*1.1,-2.05,.95),new THREE.Vector3(sign*.68,-2.35,1.05),new THREE.Vector3(0,-2.0,.95)]);let mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,48,.065,10,false),ribbon);addAssembled(mesh,6.35,.65)}
+bowLoop(1);bowLoop(-1);let knot=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),ribbon);knot.position.set(0,-2.03,1.06);addAssembled(knot,6.5,.5);
+// soft halo rings and floating stars
+const haloMat=new THREE.MeshBasicMaterial({color:0xb66b9c,transparent:true,opacity:.22});
+for(let i=0;i<3;i++){let ring=new THREE.Mesh(new THREE.TorusGeometry(2.4+i*.35,.008,6,120),haloMat);ring.position.y=-.3+i*.65;ring.rotation.x=Math.PI/2.5;scene.add(ring)}
+const starGeo=new THREE.BufferGeometry(),starPos=[];for(let i=0;i<500;i++){starPos.push((Math.random()-.5)*18,Math.random()*13-5,(Math.random()-.5)*12-3)}starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPos,3));scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffd8e9,size:.025,transparent:true,opacity:.7})));
+const fireworks=new THREE.Group();scene.add(fireworks);let bursts=[];
+function burst(){let origin=new THREE.Vector3((Math.random()-.5)*6,Math.random()*5+1,-1);let points=[],vel=[];for(let i=0;i<90;i++){let a=Math.random()*Math.PI*2,v=Math.random()*Math.PI,sp=.7+Math.random()*2.2;points.push(...origin.toArray());vel.push(Math.cos(a)*Math.sin(v)*sp,Math.cos(v)*sp,Math.sin(a)*Math.sin(v)*sp)}let geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));let col=new THREE.Color().setHSL(Math.random()*.15+.88,.7,.7);let matp=new THREE.PointsMaterial({color:col,size:.055,transparent:true,opacity:1,depthWrite:false});let cloud=new THREE.Points(geo,matp);fireworks.add(cloud);bursts.push({cloud,vel,age:0,origin})}
+let elapsed=0,complete=false,auto=true,drag=false,px=0,py=0,velX=0,velY=0;
+function reset(){elapsed=0;complete=false;status.textContent='✦ در حال شکفتن';hint.textContent='ساقه‌ها رشد می‌کنند، لیلیوم‌ها باز می‌شوند…';assembly.forEach(a=>a.obj.scale.setScalar(.001));bursts.forEach(b=>fireworks.remove(b.cloud));bursts=[]}
+function resize(){camera.aspect=innerWidth/innerHeight;camera.position.z=innerWidth<600?14.5:12.7;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
+renderer.domElement.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;let dx=e.clientX-px,dy=e.clientY-py;bouquet.rotation.y+=dx*.009;bouquet.rotation.x=THREE.MathUtils.clamp(bouquet.rotation.x+dy*.006,-.55,.55);velX=dx*.0008;px=e.clientX;py=e.clientY});
+function endDrag(){drag=false}renderer.domElement.addEventListener('pointerup',endDrag);renderer.domElement.addEventListener('pointercancel',endDrag);
+document.getElementById('restart').onclick=reset;document.getElementById('auto').onclick=e=>{auto=!auto;e.target.textContent='چرخش خودکار: '+(auto?'روشن':'خاموش')};document.getElementById('burst').onclick=()=>{for(let i=0;i<3;i++)setTimeout(burst,i*170)};
+let clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
+if(!complete){let p=Math.min(1,elapsed/8.4);assembly.forEach(a=>{let q=THREE.MathUtils.clamp((elapsed-a.delay)/a.duration,0,1);let s=.001+THREE.MathUtils.smoothstep(q,0,1)*.999;a.obj.scale.setScalar(s)});if(p>=1){complete=true;status.textContent='✦ دسته‌گل کامل شد';hint.textContent='با کشیدن انگشت یا ماوس، از هر طرف تماشایش کن';for(let i=0;i<5;i++)setTimeout(burst,i*350)}}else{if(auto&&!drag)bouquet.rotation.y+=dt*.22;else if(!drag){bouquet.rotation.y+=velX;velX*=.94}}
+bouquet.rotation.z=Math.sin(elapsed*.55)*.018;
+bursts.forEach((b,i)=>{b.age+=dt;let arr=b.cloud.geometry.attributes.position.array;for(let j=0;j<b.vel.length/3;j++){let k=j*3;b.vel[k+1]-=1.4*dt;arr[k]+=b.vel[k]*dt;arr[k+1]+=b.vel[k+1]*dt;arr[k+2]+=b.vel[k+2]*dt}b.cloud.geometry.attributes.position.needsUpdate=true;b.cloud.material.opacity=Math.max(0,1-b.age/2.2);if(b.age>2.2){fireworks.remove(b.cloud);bursts.splice(i,1)}});
+warm.intensity=23+Math.sin(elapsed*2)*5;rim.intensity=32+Math.cos(elapsed*1.4)*7;renderer.render(scene,camera);
+}
+animate();document.getElementById('load').classList.add('hide');setTimeout(()=>document.getElementById('load').remove(),900);
+</script>
+</body></html>
