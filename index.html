@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#11152b">
+<title>ZAHRA — Pixel Adventure</title>
+<style>
+:root{--ink:#11152b;--pink:#ff77ad;--cream:#fff0d6;--mint:#9df2c7}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--ink);font-family:ui-monospace,Consolas,monospace;touch-action:none}
+body{display:grid;place-items:center}
+#game{position:relative;width:min(100vw,1100px);height:min(100vh,680px);background:#17213c;overflow:hidden;border:3px solid #59608a;box-shadow:0 0 0 5px #090d1c,0 20px 70px #0009}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.hud{position:absolute;inset:12px 14px auto;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;color:#fff4d8;text-shadow:2px 2px #25213d;font-size:clamp(10px,2vw,14px);font-weight:900}
+.pill{background:#171a36d9;border:2px solid #fff2d6;border-radius:8px;padding:7px 10px;box-shadow:3px 3px 0 #090d1c}
+#hint{position:absolute;left:50%;top:58px;transform:translateX(-50%);white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis;text-align:center;color:#fff3d4;font-size:clamp(9px,1.8vw,13px);background:#171a36c9;border:1px solid #ffffff55;padding:6px 10px;border-radius:7px;pointer-events:none}
+.controls{position:absolute;bottom:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+.pad{display:flex;gap:9px;pointer-events:auto}
+.ctrl{width:clamp(48px,8vw,70px);height:clamp(48px,8vw,70px);border:3px solid #fff0d6;border-radius:15px;background:#28264dcc;color:#fff4dc;font-size:25px;font-weight:900;box-shadow:0 5px 0 #11152b;touch-action:none;user-select:none}
+.ctrl:active,.ctrl.down{transform:translateY(4px);box-shadow:0 1px 0 #11152b;background:#ff77ad}
+#jump{width:clamp(58px,9vw,82px);height:clamp(58px,9vw,82px);border-radius:50%;background:#e95f9b}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#11152bdc,#11152bf2);padding:20px;text-align:center;color:#fff2d8}
+.panel{max-width:520px;width:100%;background:#222541;border:3px solid #ffe6bc;border-radius:18px;padding:clamp(18px,4vw,32px);box-shadow:8px 8px 0 #0b1025}
+h1{font-size:clamp(32px,8vw,62px);color:#ff8db8;margin:0 0 8px;text-shadow:4px 4px #713d71;letter-spacing:3px}
+.sub{color:#b9f4d6;font-size:clamp(12px,2.4vw,16px);line-height:1.9}
+#start{margin-top:16px;border:0;border-radius:10px;background:#ff83b3;color:#251832;font:900 17px inherit;padding:13px 25px;box-shadow:0 5px 0 #a74478;cursor:pointer}
+#start:active{transform:translateY(4px);box-shadow:0 1px 0 #a74478}
+.small{font-size:11px;color:#c9c5e8;line-height:1.8;margin-top:12px}
+@media (max-height:430px){.controls{bottom:7px}.ctrl{width:46px;height:46px}.hud{top:6px}.pill{padding:4px 7px}#hint{top:40px}}
+</style>
+</head>
+<body>
+<div id="game">
+<canvas id="c" width="960" height="600" aria-label="بازی ماجراجویی پیکسلی زهرا"></canvas>
+<div class="hud"><div class="pill" id="stage">مرحله ۱ · شهر</div><div class="pill" id="status">🌸 گل: پیدا نشده</div></div>
+<div id="hint">با ← → حرکت کن و با Space بپر</div>
+<div class="controls">
+  <div class="pad">
+    <button class="ctrl" id="left" aria-label="چپ">◀</button>
+    <button class="ctrl" id="right" aria-label="راست">▶</button>
+  </div>
+  <button class="ctrl" id="jump" aria-label="پرش">✦</button>
+</div>
+<div class="overlay" id="overlay">
+ <div class="panel">
+  <h1>ZAHRA</h1>
+  <div class="sub">یک ماجراجویی کوچک و پیکسلی<br>از خیابان‌های شهر تا جنگلِ پر از نور و گل</div>
+  <button id="start">شروع ماجراجویی ✨</button>
+  <div class="small">حرکت: کلیدهای جهت‌دار یا دکمه‌های پایین صفحه<br>پرش: Space ، ↑ یا دکمه ✦</div>
+ </div>
+</div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const W=960,H=600,ground=500,overlay=document.getElementById('overlay');
+const stageEl=document.getElementById('stage'),statusEl=document.getElementById('status'),hint=document.getElementById('hint');
+let running=false,won=false,world=0,camera=0,flower=false,frame=0;
+const keys={left:false,right:false};
+const player={x:75,y:ground-52,w:34,h:48,vx:0,vy:0,on:false,face:1};
+const worlds=[
+ {name:'شهر',length:2100,sky:'#7b9ee8',top:'#ffd5aa',ground:'#57516f',grass:'#f59a9e',accent:'#ffcf78'},
+ {name:'جنگل',length:2300,sky:'#8bcbb5',top:'#d8f2bf',ground:'#385d55',grass:'#9ee18e',accent:'#ffe38b'},
+ {name:'باغ گل',length:1450,sky:'#b7a5ed',top:'#ffe0ed',ground:'#536c65',grass:'#a5e9a9',accent:'#fff0a8'}
+];
+let platforms=[],hazards=[],decor=[],goalX=0;
+function buildWorld(){
+ const w=worlds[world];platforms=[];hazards=[];decor=[];
+ for(let x=0;x<w.length;x+=360){
+  if(x>180&&Math.random()<.72){let px=x+160+Math.random()*90;platforms.push({x:px,y:ground-80-Math.random()*65,w:75+Math.random()*55,h:18})}
+  if(x>300&&Math.random()<.75)hazards.push({x:x+260,y:ground-24,w:28,h:24});
+  for(let j=0;j<5;j++)decor.push({x:x+j*65+Math.random()*35,y:ground-10,kind:Math.floor(Math.random()*4),s:.7+Math.random()*.7});
+ }
+ goalX=w.length-120;
+}
+function reset(){world=0;camera=0;flower=false;won=false;player.x=75;player.y=ground-52;player.vx=player.vy=0;buildWorld();updateHud()}
+function updateHud(){stageEl.textContent=`مرحله ${world+1} · ${worlds[world].name}`;statusEl.textContent=flower?'🌸 گل: همراه زهرا':'🌸 گل: پیدا نشده';}
+function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function pixelText(t,x,y,size,color,align='left'){ctx.font=`900 ${size}px ui-monospace,monospace`;ctx.textAlign=align;ctx.fillStyle='#25213d';ctx.fillText(t,x+3,y+3);ctx.fillStyle=color;ctx.fillText(t,x,y)}
+function flowerDraw(x,y,s=1,pink='#ff8db8'){
+ rect(x-2*s,y+4*s,4*s,19*s,'#3b916d');rect(x-9*s,y+13*s,9*s,4*s,'#63bd87');rect(x+2*s,y+18*s,9*s,4*s,'#63bd87');
+ for(let i=0;i<5;i++){let a=i*Math.PI*2/5;let px=x+Math.cos(a)*7*s,py=y+Math.sin(a)*7*s;rect(px-4*s,py-4*s,8*s,8*s,pink)}
+ rect(x-3*s,y-3*s,6*s,6*s,'#ffe58b');
+}
+function drawBackground(){
+ let w=worlds[world],g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,w.sky);g.addColorStop(1,w.top);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // pixel clouds
+ for(let i=0;i<7;i++){let x=((i*190-camera*.22)%(W+180)+W+180)%(W+180)-80,y=65+(i%3)*48;rect(x,y,65,13,'#fff0dc');rect(x+15,y-10,37,12,'#fff0dc');rect(x+8,y+12,48,7,'#fff0dc')}
+ if(world===0){
+  for(let i=0;i<12;i++){let x=((i*130-camera*.35)%(W+130)+W+130)%(W+130)-30,h=100+(i*47%160);rect(x,ground-h,78,h,'#4c547e');rect(x+10,ground-h+15,8,9,'#ffdb9a');rect(x+32,ground-h+15,8,9,'#ffdb9a');rect(x+10,ground-h+42,8,9,'#a9d8e7');rect(x+52,ground-h+42,8,9,'#ffdb9a')}
+ }else{
+  for(let i=0;i<15;i++){let x=((i*105-camera*.38)%(W+120)+W+120)%(W+120)-40;let h=110+(i*29%100);rect(x+15,ground-h,12,h,'#5b806a');rect(x,ground-h-20,45,38,world===1?'#397b67':'#679a78');rect(x+9,ground-h-34,28,20,world===1?'#4b9670':'#86b78a')}
+ }
+ rect(0,ground,W,H-ground,w.ground);rect(0,ground,W,9,w.grass);
+ for(let x=0;x<W;x+=24){rect(x,ground+20,12,4,'#ffffff14');rect(x+10,ground+55,8,4,'#ffffff12')}
+ for(const d of decor){let x=d.x-camera;if(x<-30||x>W+30)continue;
+  if(world===0){rect(x,ground-27,12,17,'#eaa06e');rect(x+4,ground-35,5,10,'#fff0b0')}
+  else{rect(x,ground-30,5,30,'#4b906e');rect(x-9,ground-38,24,12,'#69bd83');if(d.kind===0)flowerDraw(x+5,ground-39,.65)}
+ }
+}
+function drawPlayer(){
+ let x=player.x-camera,y=player.y;
+ // shadow
+ rect(x+3,ground-5,31,5,'#18243b55');
+ // hair, face, outfit
+ rect(x+7,y,22,10,'#4a2d4d');rect(x+3,y+7,28,17,'#f4bd9b');rect(x+1,y+4,9,16,'#4a2d4d');rect(x+24,y+4,9,16,'#4a2d4d');
+ rect(x+8,y+13,4,4,'#30243d');rect(x+22,y+13,4,4,'#30243d');rect(x+14,y+20,8,2,'#d66e82');
+ rect(x+4,y+25,27,17,'#f36f9f');rect(x+1,y+28,7,13,'#f4bd9b');rect(x+28,y+28,7,13,'#f4bd9b');
+ rect(x+7,y+41,9,7,'#4c426b');rect(x+20,y+41,9,7,'#4c426b');rect(x+5,y+46,13,5,'#25213d');rect(x+18,y+46,14,5,'#25213d');
+ rect(x+10,y-4,17,5,'#ffcf78');rect(x+14,y-7,9,4,'#ffcf78');
+}
+function drawWorldObjects(){
+ for(const p of platforms){let x=p.x-camera;if(x>-130&&x<W+130){rect(x,p.y,p.w,p.h,'#d8b27e');rect(x,p.y,p.w,5,'#fff0c1');rect(x+8,p.y+8,12,4,'#a77b68')}}
+ for(const h of hazards){let x=h.x-camera;if(x>-40&&x<W+40){for(let i=0;i<3;i++){rect(x+i*10,h.y+8,9,16,'#f5a46f');rect(x+i*10+3,h.y,4,10,'#ffdf9a')}}}
+ if(world===2){for(let i=0;i<18;i++){let x=160+i*75-camera;if(x>-30&&x<W+30)flowerDraw(x,ground-35-(i%3)*4,1.15,i%2?'#ff8db8':'#fff0a8')}}
+ if(!flower&&world===1){let fx=goalX-210-camera;if(fx>-50&&fx<W+50){flowerDraw(fx,ground-48,1.8);pixelText('گل را بردار',fx,ground-82,13,'#fff7d4','center')}}
+}
+function update(){
+ if(!running||won)return;frame++;
+ let speed=4.2;
+ player.vx=(keys.right?speed:0)-(keys.left?speed:0);if(player.vx)player.face=Math.sign(player.vx);
+ player.x+=player.vx;player.vy+=.62;player.y+=player.vy;player.on=false;
+ if(player.y+player.h>=ground){player.y=ground-player.h;player.vy=0;player.on=true}
+ for(const p of platforms){if(player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h<=p.y+18&&player.vy>=0){player.y=p.y-player.h;player.vy=0;player.on=true}}
+ for(const h of hazards){if(player.x+player.w>h.x&&player.x<h.x+h.w&&player.y+player.h>h.y){player.x=Math.max(40,player.x-65);player.vy=-5}}
+ player.x=Math.max(0,Math.min(worlds[world].length-player.w,player.x));
+ if(world===1&&!flower&&player.x>goalX-230){flower=true;updateHud();hint.textContent='آفرین! گل رو پیدا کردی؛ به سمت باغ برو 🌷'}
+ if(player.x>goalX){
+  if(world<2){world++;player.x=55;player.y=ground-player.h;player.vy=0;camera=0;buildWorld();updateHud();hint.textContent=world===1?'از جنگل عبور کن و گل مخصوص رو پیدا کن':'گل رو به باغ برسون'}
+  else{won=true;finish()}
+ }
+ camera=Math.max(0,Math.min(worlds[world].length-W,player.x-260));
+}
+function finish(){
+ overlay.style.display='grid';overlay.innerHTML=`<div class="panel"><h1 style="font-size:clamp(25px,6vw,48px)">FOR YOU ♥</h1><div class="sub">زهرا گل رو به خونه رسوند...<br><span style="font-size:28px">🌷 🌸 🌷</span><br><b style="color:#ff9abd">ساخته شده توسط آرتا، برای زهرا</b></div><button id="start">دوباره بازی کن ↻</button></div>`;
+ document.getElementById('start').onclick=()=>{overlay.innerHTML=originalPanel;overlay.style.display='none';reset();running=true;};
+}
+const originalPanel=`<div class="panel"><h1>ZAHRA</h1><div class="sub">یک ماجراجویی کوچک و پیکسلی<br>از خیابان‌های شهر تا جنگلِ پر از نور و گل</div><button id="start">شروع ماجراجویی ✨</button><div class="small">حرکت: کلیدهای جهت‌دار یا دکمه‌های پایین صفحه<br>پرش: Space ، ↑ یا دکمه ✦</div></div>`;
+function render(){drawBackground();drawWorldObjects();drawPlayer();if(running&&!won)update();requestAnimationFrame(render)}
+function jump(){if(running&&player.on){player.vy=-12.5;player.on=false}}
+function bindButton(id,key){let b=document.getElementById(id);const down=e=>{e.preventDefault();keys[key]=true;b.classList.add('down')},up=e=>{e.preventDefault();keys[key]=false;b.classList.remove('down')};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,up))}
+bindButton('left','left');bindButton('right','right');document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
+window.addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true;if([' ','ArrowUp','w','W'].includes(e.key)){e.preventDefault();jump()}});
+window.addEventListener('keyup',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=false;if(['ArrowRight','d','D'].includes(e.key))keys.right=false});
+document.getElementById('start').onclick=()=>{overlay.style.display='none';reset();running=true;hint.textContent='از شهر عبور کن؛ مراقب موانع باش!';};
+buildWorld();render();
+})();
+</script>
+</body>
+</html>
