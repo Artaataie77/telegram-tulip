@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>یک دسته گل برای تو 🌷</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#080609; font-family:Tahoma,Arial,sans-serif; }
+  canvas { display:block; width:100%; height:100%; }
+  .ui { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; padding:32px 20px max(34px,env(safe-area-inset-bottom)); pointer-events:none; text-align:center; }
+  .hint { color:#f6dce5; font-size:clamp(14px,2.4vw,18px); letter-spacing:.02em; text-shadow:0 2px 18px #000; opacity:.9; transition:opacity .5s; }
+  .message { color:#ffe4eb; font-size:clamp(22px,5vw,38px); margin-top:12px; text-shadow:0 0 24px #ef789c; opacity:0; transform:translateY(12px); transition:opacity 1s,transform 1s; }
+  .message.show { opacity:1; transform:translateY(0); }
+  .hint.hide { opacity:0; }
+  .credit { position:fixed; top:18px; left:20px; direction:ltr; color:#bbaab3; font:12px/1.5 monospace; opacity:.65; pointer-events:none; }
+  .veil { position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 45%,transparent 25%,rgba(0,0,0,.42) 100%); }
+</style>
+</head>
+<body>
+<div class="credit">TULIP GARDEN · INTERACTIVE</div>
+<div class="ui">
+  <div id="hint" class="hint">برای شکوفا شدن، روی صفحه کلیک کن</div>
+  <div id="message" class="message">A little flower, just for you 🌷</div>
+</div>
+<div class="veil"></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080609);
+scene.fog = new THREE.FogExp2(0x080609, 0.045);
+const camera = new THREE.PerspectiveCamera(36, innerWidth/innerHeight, .1, 100);
+camera.position.set(0, 4.2, 13.8);
+camera.lookAt(0, 2.7, 0);
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.35;
+document.body.prepend(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0xffdce7,1.35));
+const key = new THREE.DirectionalLight(0xffd5bd,3.0); key.position.set(-4,8,6); scene.add(key);
+const rim = new THREE.PointLight(0xff6c9c,35,18); rim.position.set(3,5,-4); scene.add(rim);
+const glow = new THREE.PointLight(0xffc28b,20,12); glow.position.set(-3,2,4); scene.add(glow);
+
+const bouquet = new THREE.Group(); scene.add(bouquet);
+const flowers=[];
+const green = new THREE.MeshStandardMaterial({color:0x416b38,roughness:.8});
+const leafMat = new THREE.MeshStandardMaterial({color:0x5e914b,roughness:.55,side:THREE.DoubleSide});
+const wrapMat = new THREE.MeshStandardMaterial({color:0xd9b99b,roughness:.75,side:THREE.DoubleSide});
+const ribbonMat = new THREE.MeshStandardMaterial({color:0xd66f83,roughness:.38,metalness:.1});
+
+function tubeBetween(a,b,r,mat) {
+  const d=new THREE.Vector3().subVectors(b,a);
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r*.78,r,d.length(),8),mat);
+  mesh.position.copy(a).add(b).multiplyScalar(.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+  bouquet.add(mesh); return mesh;
+}
+function makePetal(material, angle, height, spread) {
+  const shape=new THREE.Shape();
+  shape.moveTo(0,0); shape.bezierCurveTo(-.38,.22,-.43,.88,-.08,1.18);
+  shape.bezierCurveTo(.12,1.31,.43,.84,.38,.42); shape.bezierCurveTo(.34,.12,.16,0,0,0);
+  const geo=new THREE.ShapeGeometry(shape,16);
+  geo.computeVertexNormals();
+  const pivot=new THREE.Group();
+  pivot.rotation.y=angle; pivot.position.y=height; pivot.rotation.x=-.12;
+  const petal=new THREE.Mesh(geo,material);
+  petal.position.set(0,0,spread); petal.rotation.x=-.20;
+  petal.scale.set(.72,.88,.72); pivot.add(petal);
+  bouquet.add(pivot);
+  return {pivot,petal,angle};
+}
+function addTulip(x,z,scale, color, index) {
+  const baseY=1.1 + (1.0-Math.min(Math.abs(x)/3,1))*.35;
+  const top=new THREE.Vector3(x*.75,baseY+2.2*scale,z);
+  tubeBetween(new THREE.Vector3(x,0.3,z),top,.045,green);
+  // Leaves
+  for(let j=0;j<2;j++){
+    const leaf=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),leafMat);
+    leaf.scale.set(.16,.85,.055);
+    leaf.position.set(x+(j?-.35:.35),.95+j*.2,z);
+    leaf.rotation.z=(j?-.55:.55); bouquet.add(leaf);
+  }
+  const bloom=new THREE.Group(); bloom.position.copy(top); bouquet.add(bloom);
+  const petals=[];
+  for(let p=0;p<6;p++){
+    const mat=new THREE.MeshStandardMaterial({color,roughness:.36,metalness:.02,side:THREE.DoubleSide,emissive:color,emissiveIntensity:.05});
+    const angle=p*Math.PI/3;
+    const petal=makePetal(mat,angle,0,.08);
+    bouquet.remove(petal.pivot); bloom.add(petal.pivot);
+    petals.push(petal);
+  }
+  // dark/golden center
+  const center=new THREE.Mesh(new THREE.SphereGeometry(.12,16,12),new THREE.MeshStandardMaterial({color:0xe9bd68,roughness:.4,emissive:0x5c3212}));
+  center.position.y=.35; bloom.add(center);
+  flowers.push({bloom,petals,scale,index});
+}
+const palette=[0xe95d86,0xf18ca5,0xd94375,0xf6a8b8,0xc93669,0xf17e9a,0xe85a7b,0xffb7c5,0xd94e78,0xf08ca2,0xe95e88,0xf6a4b7];
+const layout=[[-2.1,-.3],[-1.2,-.8],[0,-1],[1.25,-.75],[2.1,-.2],[-2.4,.8],[-1.15,.9],[0,.65],[1.25,.85],[2.25,.9],[-.55,1.65],[.65,1.6]];
+layout.forEach(([x,z],i)=>addTulip(x,z,.83+(i%3)*.07,palette[i],i));
+
+// Bouquet paper cone, stylized folded wrap
+const coneGeo=new THREE.ConeGeometry(2.35,3.1,7,1,true);
+const cone=new THREE.Mesh(coneGeo,wrapMat); cone.position.set(0,-.2,.25); cone.rotation.y=.25; bouquet.add(cone);
+const band=new THREE.Mesh(new THREE.TorusGeometry(.63,.10,12,64),ribbonMat);
+band.position.set(0,-1.45,.5); band.rotation.x=Math.PI/2; bouquet.add(band);
+for(const s of [-1,1]){
+ const bow=new THREE.Mesh(new THREE.TorusGeometry(.48,.085,12,48,.95*Math.PI),ribbonMat);
+ bow.position.set(s*.48,-1.32,.56); bow.rotation.z=s*.3; bouquet.add(bow);
+}
+
+// Floating dust and petals
+const particles=[];
+const dustMat=new THREE.MeshBasicMaterial({color:0xffc9a4,transparent:true,opacity:.8});
+for(let i=0;i<95;i++){
+ const m=new THREE.Mesh(new THREE.SphereGeometry(.018+Math.random()*.025,6,6),dustMat);
+ m.position.set((Math.random()-.5)*10,Math.random()*8-1,(Math.random()-.5)*5);
+ scene.add(m); particles.push({m, speed:.15+Math.random()*.35, phase:Math.random()*6.28});
+}
+const clock=new THREE.Clock();
+let progress=0, target=0, done=false;
+function smooth(t){return t*t*(3-2*t)}
+function animate(){
+ requestAnimationFrame(animate);
+ const t=clock.getElapsedTime(), dt=Math.min(clock.getDelta(),.04);
+ progress += (target-progress)*Math.min(1,dt*1.6);
+ bouquet.rotation.y=Math.sin(t*.22)*.035;
+ bouquet.position.y=Math.sin(t*.75)*.045;
+ flowers.forEach((f,i)=>{
+   const open=smooth(Math.max(0,Math.min(1,(progress-(i%4)*.045)/.82)));
+   f.bloom.scale.setScalar(f.scale);
+   f.petals.forEach((p,j)=>{
+     p.pivot.rotation.x=-.15-open*.78;
+     p.pivot.rotation.z=Math.sin(t*.45+i+j)*.018;
+     p.pivot.scale.setScalar(.78+open*.18);
+   });
+ });
+ particles.forEach(p=>{
+   p.m.position.y+=p.speed*dt;
+   p.m.position.x+=Math.sin(t+p.phase)*dt*.12;
+   if(p.m.position.y>8) p.m.position.y=-1;
+ });
+ if(progress>.94&&!done){done=true;document.getElementById('message').classList.add('show');document.getElementById('hint').classList.add('hide');}
+ renderer.render(scene,camera);
+}
+animate();
+function bloom(){target=target>.5?0:1;done=false;document.getElementById('message').classList.remove('show');document.getElementById('hint').classList.toggle('hide',target>0);}
+addEventListener('pointerdown',bloom);
+addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();bloom();}});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
+</body>
+</html>
