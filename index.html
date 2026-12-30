@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07070c">
+<title>لاله‌ها | یک دسته‌گل زنده</title>
+<style>
+:root{color-scheme:dark;--ink:#f7eaf0}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07070c}
+body{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--ink)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.hud{position:fixed;inset:0;pointer-events:none;padding:clamp(16px,4vw,34px);display:flex;flex-direction:column;justify-content:space-between}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.brand{font-size:clamp(10px,2.4vw,13px);letter-spacing:.22em;color:#e8c8d6}
+.brand b{display:block;font-size:clamp(19px,5vw,27px);letter-spacing:.04em;color:#fff;margin-top:8px;font-weight:500}
+.pill{border:1px solid #ffffff25;border-radius:99px;padding:8px 12px;color:#c9b8c5;font-size:10px;letter-spacing:.1em;background:#ffffff08;backdrop-filter:blur(8px)}
+.bottom{display:flex;justify-content:space-between;align-items:end;gap:10px;color:#8f8290;font-size:10px;letter-spacing:.13em}
+.hint{color:#d8b8c8;letter-spacing:.04em;text-align:left}
+.actions{display:flex;gap:7px;pointer-events:auto}
+button{border:1px solid #ffffff30;background:#ffffff0d;color:#f5dce7;border-radius:30px;padding:9px 12px;font:11px ui-monospace,monospace}
+#progress{position:fixed;bottom:0;left:0;right:0;height:2px;background:#ffffff16}
+#bar{height:100%;width:0;background:linear-gradient(90deg,#d65d88,#ffe0ce)}
+@media(max-width:520px){.bottom{font-size:8px}.pill{font-size:9px}.actions button{font-size:10px;padding:8px 10px}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="دسته‌گل لاله دوبعدی متحرک و قابل چرخش"></canvas>
+<div class="hud">
+ <div class="top">
+  <div class="brand">BOTANICAL STUDY <b>لاله‌ها</b></div>
+  <div class="pill" id="status">✦ در حال ساخته‌شدن</div>
+ </div>
+ <div class="bottom">
+  <span>DIAMONDART · MOTION GARDEN</span>
+  <span class="hint" id="hint">دسته‌گل در حال شکل‌گیری است…</span>
+  <div class="actions"><button id="restart">از ابتدا</button><button id="spin" hidden>چرخش خودکار: خاموش</button></div>
+ </div>
+</div>
+<div id="progress"><div id="bar"></div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
+const statusEl=document.getElementById('status'),hintEl=document.getElementById('hint'),bar=document.getElementById('bar'),spinBtn=document.getElementById('spin');
+let w=0,h=0,dpr=1,petals=[],sparks=[],start=performance.now(),angle=0,dragging=false,lastX=0,autoSpin=false,finished=false;
+const BUILD_MS=8200,rand=(a,b)=>a+Math.random()*(b-a);
+function resize(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);petals=Array.from({length:42},()=>({x:rand(0,w),y:rand(0,h),s:rand(2,5),v:rand(.25,.9),a:rand(0,6.28)}))}
+addEventListener('resize',resize);resize();
+const flowers=[
+ {x:-.27,y:-.18,s:.84,c:'#e65c83',inner:'#ffd0b6',phase:.2},
+ {x:-.08,y:-.31,s:1.04,c:'#f18aab',inner:'#ffe0c9',phase:1.4},
+ {x:.13,y:-.26,s:.94,c:'#d94c78',inner:'#ffd5bb',phase:2.1},
+ {x:.31,y:-.14,s:.78,c:'#f0a0b7',inner:'#ffe7d4',phase:3.3},
+ {x:-.39,y:.02,s:.70,c:'#c83f6b',inner:'#ffcfb4',phase:4.2},
+ {x:.02,y:-.04,s:.86,c:'#ed7399',inner:'#ffe2cb',phase:5.1},
+ {x:.38,y:.07,s:.68,c:'#df638a',inner:'#ffddc6',phase:2.7},
+ {x:-.19,y:.13,s:.63,c:'#f2a0b4',inner:'#ffead5',phase:4.8}
+];
+function ease(v){v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)}
+function pathPetal(x,y,scale,rot,color,alpha=1){
+ ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.scale(scale,scale);ctx.globalAlpha=alpha;
+ const g=ctx.createLinearGradient(-24,-42,25,24);g.addColorStop(0,'#fff0e8');g.addColorStop(.24,color);g.addColorStop(1,'#752443');
+ ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,23);ctx.bezierCurveTo(-31,5,-29,-32,-5,-47);ctx.quadraticCurveTo(0,-51,5,-47);ctx.bezierCurveTo(31,-32,31,5,0,23);ctx.fill();
+ ctx.strokeStyle='#ffe5e8';ctx.globalAlpha*=.25;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,18);ctx.quadraticCurveTo(2,-13,0,-42);ctx.stroke();ctx.restore();
+}
+function leaf(x,y,scale,rot,color,progress=1){
+ const p=ease(progress);if(p<=0)return;
+ ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.scale(scale*p,scale*p);
+ const g=ctx.createLinearGradient(0,-100,0,20);g.addColorStop(0,'#b3d58c');g.addColorStop(.45,color);g.addColorStop(1,'#173c35');
+ ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(-38,-40,-17,-103,3,-125);ctx.bezierCurveTo(23,-82,42,-30,0,0);ctx.fill();
+ ctx.strokeStyle='#d5e9ae55';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,-3);ctx.quadraticCurveTo(3,-58,3,-119);ctx.stroke();ctx.restore();
+}
+function tulip(x,y,s,c,inner,phase,now,progress=1){
+ const p=ease(progress);if(p<=0)return;
+ const sway=finished?0:Math.sin(now*.0008+phase)*.012,open=p;
+ ctx.save();ctx.translate(x,y);ctx.rotate(sway);ctx.scale(s,s);
+ // ساقه تا پایه گل رشد می‌کند
+ ctx.strokeStyle='#56866a';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,12);ctx.bezierCurveTo(-4,70*p,-3,125*p,0,188*p);ctx.stroke();
+ if(p>.42){const lp=(p-.42)/.58;leaf(-3,116,.83,-.65,'#477f62',lp);leaf(3,151,.72,.68,'#376b58',lp)}
+ if(p>.62){
+  const bp=(p-.62)/.38;
+  const glow=ctx.createRadialGradient(0,-10,2,0,-10,65);glow.addColorStop(0,c+'88');glow.addColorStop(1,'#00000000');
+  ctx.globalAlpha=bp;ctx.fillStyle=glow;ctx.beginPath();ctx.arc(0,-9,65,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  pathPetal(-17,5,open*.88,-.28,c,.96*bp);pathPetal(17,5,open*.88,.28,c,.96*bp);pathPetal(0,1,open,0,inner,bp);
+  pathPetal(-28,12,open*.58,-.9,c,.75*bp);pathPetal(28,12,open*.58,.9,c,.75*bp);
+  ctx.globalAlpha=bp;ctx.fillStyle='#f8c56d';ctx.beginPath();ctx.ellipse(0,-7,4,7,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+ }
+ ctx.restore();
+}
+function drawPaper(cx,baseY,unit,progress){
+ const p=ease(progress);if(p<=0)return;
+ ctx.save();ctx.translate(cx,baseY);ctx.globalAlpha=p;
+ const wrap=ctx.createLinearGradient(-180,-80,180,180);wrap.addColorStop(0,'#f4d8d0');wrap.addColorStop(.45,'#c89aa7');wrap.addColorStop(1,'#765367');
+ ctx.fillStyle=wrap;ctx.beginPath();ctx.moveTo(-170,-210);ctx.quadraticCurveTo(-80,-150,0,-165);ctx.quadraticCurveTo(85,-150,170,-210);ctx.lineTo(92,75);ctx.quadraticCurveTo(0,125,-92,75);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#ffe8e055';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-142,-190);ctx.quadraticCurveTo(-80,-30,-12,88);ctx.moveTo(142,-190);ctx.quadraticCurveTo(80,-30,12,88);ctx.stroke();
+ ctx.restore();
+}
+function drawStems(cx,baseY,progress){
+ const p=ease(progress);if(p<=0)return;
+ ctx.save();ctx.translate(cx,baseY);ctx.strokeStyle='#477b5e';ctx.lineWidth=3;ctx.lineCap='round';
+ for(let i=0;i<12;i++){let x=-105+i*19,top=-250+Math.sin(i)*10,yy=top+(75-top)*p;ctx.beginPath();ctx.moveTo(x,75);ctx.quadraticCurveTo(x*.7,Math.max(-100,75-175*p),x*.25,yy);ctx.stroke()}
+ ctx.restore();
+}
+function drawRibbon(cx,baseY,progress){
+ const p=ease(progress);if(p<=0)return;
+ ctx.save();ctx.translate(cx,baseY);ctx.globalAlpha=p;
+ ctx.fillStyle='#8b3c5b';ctx.beginPath();ctx.moveTo(-78,-10);ctx.quadraticCurveTo(-135,-60,-120,-4);ctx.quadraticCurveTo(-95,25,-62,9);ctx.quadraticCurveTo(-12,25,0,-5);ctx.quadraticCurveTo(17,22,64,9);ctx.quadraticCurveTo(110,24,120,-6);ctx.quadraticCurveTo(130,-57,78,-10);ctx.lineTo(0,18);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#d87994';ctx.beginPath();ctx.arc(0,2,15,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+function draw(now){
+ ctx.clearRect(0,0,w,h);
+ const elapsed=now-start,build=Math.min(1,elapsed/BUILD_MS);
+ if(build>=1&&!finished){finished=true;statusEl.textContent='✦ کامل شد · نمای ۲بعدی ۳۶۰°';hintEl.textContent='با انگشت یا ماوس بکش تا دسته‌گل بچرخد';spinBtn.hidden=false}
+ bar.style.width=(build*100)+'%';
+ if(!finished){statusEl.textContent='✦ در حال ساخته‌شدن';hintEl.textContent=build<.25?'ساقه‌ها در حال رشد…':build<.55?'برگ‌ها در حال بازشدن…':build<.82?'لاله‌ها شکوفا می‌شوند…':'کاغذ و روبان در حال بسته‌شدن…'}
+ const bg=ctx.createRadialGradient(w*.5,h*.43,20,w*.5,h*.48,Math.max(w,h)*.75);bg.addColorStop(0,'#21101d');bg.addColorStop(.48,'#100d17');bg.addColorStop(1,'#06070c');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+ for(let i=0;i<80;i++){const x=(i*173.7%w),y=(i*97.3%h);ctx.globalAlpha=.12+.1*Math.sin(now*.001+i);ctx.fillStyle='#f8c9dc';ctx.fillRect(x,y,1,1)}ctx.globalAlpha=1;
+ petals.forEach(p=>{p.y-=p.v;p.x+=Math.sin(now*.0005+p.a)*.35;if(p.y<-20){p.y=h+20;p.x=rand(0,w)}ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a+now*.0004);ctx.globalAlpha=.18;ctx.fillStyle='#f7a9c2';ctx.beginPath();ctx.ellipse(0,0,p.s,p.s*1.8,.4,0,Math.PI*2);ctx.fill();ctx.restore()});
+ const unit=Math.min(w/560,h/780),cx=w/2,baseY=h*.79;
+ // تمام نقاشی اصلی به‌صورت یک صفحه دوبعدی می‌چرخد؛ عمق یا مدل سه‌بعدی وجود ندارد.
+ if(finished&&autoSpin&&!dragging)angle+=.004;
+ ctx.save();ctx.translate(cx,baseY-115*unit);ctx.rotate(angle);ctx.translate(-cx,-(baseY-115*unit));
+ // همان ترکیب گل‌ها، برگ‌ها و بسته‌بندی طرح فعلی
+ drawPaper(cx,baseY,unit,build>.82?(build-.82)/.12:0);
+ drawStems(cx,baseY,Math.min(1,build/.3));
+ flowers.forEach((f,i)=>{const x=cx+f.x*unit*430,y=baseY+f.y*unit*470;const lp=(build-.28-i*.018)/.30;leaf(x-cx,y-baseY+80,unit*.85,(-.8+i*.23),'#477b61',lp)});
+ flowers.forEach((f,i)=>{const x=cx+f.x*unit*430,y=baseY+f.y*unit*470;const fp=(build-.48-i*.025)/.30;tulip(x,y,unit*f.s*1.12,f.c,f.inner,f.phase,now,fp)});
+ drawRibbon(cx,baseY,build>.91?(build-.91)/.09:0);
+ ctx.restore();
+ // افکت لمس، خارج از لایه چرخان
+ sparks=sparks.filter(s=>now-s.born<800);sparks.forEach(s=>{let k=(now-s.born)/800;ctx.globalAlpha=1-k;ctx.strokeStyle='#ffe2ee';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(s.x,s.y,8+k*40,0,Math.PI*2);ctx.stroke()});ctx.globalAlpha=1;
+ requestAnimationFrame(draw);
+}
+canvas.addEventListener('pointerdown',e=>{if(!finished)return;dragging=true;lastX=e.clientX;canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!dragging)return;angle+=(e.clientX-lastX)*.012;lastX=e.clientX});
+function stopDrag(){dragging=false}
+canvas.addEventListener('pointerup',stopDrag);canvas.addEventListener('pointercancel',stopDrag);
+document.getElementById('restart').addEventListener('click',()=>{start=performance.now();finished=false;angle=0;autoSpin=false;spinBtn.textContent='چرخش خودکار: خاموش';spinBtn.hidden=true;bar.style.width='0%'});
+spinBtn.addEventListener('click',()=>{autoSpin=!autoSpin;spinBtn.textContent='چرخش خودکار: '+(autoSpin?'روشن':'خاموش')});
+requestAnimationFrame(draw);
+})();
+</script>
+</body></html>
